@@ -1,0 +1,95 @@
+# featurizers
+
+Wraps frozen vision encoders (SigLIP, DINO, CLIP, …) behind one
+`encode(images) → EncodeOutput` interface. This repo is a **library**, not a
+pipeline: it turns images into frozen-encoder representations and nothing else.
+
+## Install
+
+```bash
+pip install -e .
+```
+
+## Quickstart
+
+```python
+from PIL import Image
+from featurizers import build_featurizer
+
+images = [Image.new("RGB", (384, 384)) for _ in range(2)]  # or load your own
+
+featurizer = build_featurizer("siglip", device="cuda")
+out = featurizer.encode(featurizer.preprocess(images))
+
+print("patches:", out.patches.shape)   # [2, 729, 1152]
+print("summary:", out.summary.shape)   # [2, 1152]
+```
+
+## Models
+
+For now a single featurizer:
+
+    MODEL_ID = "google/siglip-so400m-patch14-384"
+
+More encoders (DINOv2, CLIP, …) will be added later as new files under
+`featurizers/models/`. Each is registered by name so callers select it via
+config string, not a hard-coded import.
+
+## Repository layout
+
+    featurizers/
+    ├── pyproject.toml
+    ├── README.md
+    └── featurizers/
+        ├── __init__.py
+        ├── base.py          # Featurizer ABC + EncodeOutput dataclass
+        ├── registry.py      # name -> class lookup, build_featurizer(...)
+        └── models/
+            ├── __init__.py
+            └── siglip.py    # SiglipFeaturizer(Featurizer)
+    tests/
+
+### `base.py`
+
+Defines the contract:
+
+- `EncodeOutput` — dataclass with `patches: Tensor[B, N, d]` and
+  `summary: Tensor[B, d_sum]`. This is the cross-repo seam; keep it stable.
+- `Featurizer` (ABC) — abstract `encode(images) -> EncodeOutput`, plus
+  required properties: `model_id`, `patch_grid`, `embed_dim`, `summary_dim`,
+  and a `preprocess` for the encoder's own resize/normalize.
+
+Contract guarantees: the model loads in `.eval()`, `encode()` runs under
+`torch.no_grad()`, and outputs have `requires_grad=False`.
+
+### `registry.py`
+
+A `name -> class` table. Model classes self-register via a `@register("...")`
+decorator; `build_featurizer(name, **cfg)` resolves a string to an instance.
+Adding a model = one decorated file in `models/`; nothing downstream changes.
+
+### `models/`
+
+One file per model **family** (not per checkpoint). The specific `MODEL_ID`
+is config. A new file is only needed when token layout or loading logic
+genuinely differs (e.g. DINOv2 register tokens, CLIP pooling).
+
+### `tests/`
+
+Contract checks run with `pytest`:
+
+- shape conformance — `patches` is `[B, N, d]` with `N == prod(patch_grid)`,
+  `summary` is `[B, d_sum]`;
+- frozen behavior — `.eval()` mode, outputs `requires_grad=False`;
+- preprocess determinism — same image in, identical tensor out;
+- registry wiring — `build_featurizer` resolves known names, errors on unknown.
+
+Tests requiring real weight downloads are marked slow/integration and excluded
+from the default suite.
+
+```bash
+pytest -m "not slow"   # fast only — no download required
+pytest -m slow         # integration — downloads model weights
+pytest                 # everything
+```
+

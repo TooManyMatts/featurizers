@@ -1,0 +1,23 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "featurizers"
+version = "0.1.0"
+requires-python = ">=3.10"
+dependencies = [
+    "torch>=2.0",
+    "transformers>=4.39",  # SiglipVisionModel added in 4.39
+    "Pillow>=9.0",
+    "sentencepiece",
+    "protobuf",
+]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[tool.pytest.ini_options]
+markers = [
+    "slow: requires model weight download (skip with '-m not slow')",
+]
