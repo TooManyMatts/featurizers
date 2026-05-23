@@ -19,10 +19,18 @@ from featurizers import build_featurizer
 images = [Image.new("RGB", (384, 384)) for _ in range(2)]  # or load your own
 
 featurizer = build_featurizer("siglip", device="cuda")
-out = featurizer.encode(featurizer.preprocess(images))
+preprocessed = featurizer.preprocess(images)
 
+# Both patches and summary (default).
+out = featurizer.encode(preprocessed)
 print("patches:", out.patches.shape)   # [2, 729, 1152]
 print("summary:", out.summary.shape)   # [2, 1152]
+
+# Summary only — skips storing patch tensors.
+out = featurizer.encode(preprocessed, output="summary")
+
+# Patches only — skips the pooler head entirely.
+out = featurizer.encode(preprocessed, output="patches")
 ```
 
 ## Models

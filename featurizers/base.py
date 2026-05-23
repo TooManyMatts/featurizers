@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
-from typing import Callable, Tuple
+from typing import Callable, Literal, Optional, Tuple
 
 import torch
 from torch import Tensor
@@ -12,12 +12,12 @@ from torch import Tensor
 class EncodeOutput:
     """Output of a single encode() call.
 
-    patches: Tensor[B, N, d]   — per-patch token embeddings
-    summary: Tensor[B, d_sum]  — whole-image embedding (CLS or pooled)
+    patches: Tensor[B, N, d] or None if output != "both"/"patches"
+    summary: Tensor[B, d_sum] or None if output != "both"/"summary"
     """
 
-    patches: Tensor
-    summary: Tensor
+    patches: Optional[Tensor]
+    summary: Optional[Tensor]
 
 
 class Featurizer(ABC):
@@ -61,8 +61,12 @@ class Featurizer(ABC):
         ...
 
     @abstractmethod
-    def _encode(self, images: Tensor) -> EncodeOutput: ...
+    def _encode(self, images: Tensor, output: str) -> EncodeOutput: ...
 
-    def encode(self, images: Tensor) -> EncodeOutput:
+    def encode(
+        self,
+        images: Tensor,
+        output: Literal["both", "patches", "summary"] = "both",
+    ) -> EncodeOutput:
         with torch.no_grad():
-            return self._encode(images)
+            return self._encode(images, output)

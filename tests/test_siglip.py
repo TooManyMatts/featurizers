@@ -42,6 +42,19 @@ class TestSiglipFeaturizer:
         assert not out.patches.requires_grad
         assert not out.summary.requires_grad
 
+    def test_output_patches_only(self, featurizer, sample_images):
+        out = featurizer.encode(featurizer.preprocess(sample_images), output="patches")
+        B = len(sample_images)
+        H, W = featurizer.patch_grid
+        assert out.patches.shape == (B, H * W, featurizer.embed_dim)
+        assert out.summary is None
+
+    def test_output_summary_only(self, featurizer, sample_images):
+        out = featurizer.encode(featurizer.preprocess(sample_images), output="summary")
+        B = len(sample_images)
+        assert out.summary.shape == (B, featurizer.summary_dim)
+        assert out.patches is None
+
     def test_preprocess_determinism(self, featurizer, sample_images):
         t1 = featurizer.preprocess(sample_images)
         t2 = featurizer.preprocess(sample_images)

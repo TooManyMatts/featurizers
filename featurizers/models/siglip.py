@@ -55,9 +55,17 @@ class SiglipFeaturizer(Featurizer):
             )["pixel_values"].to(self._device)
         return _fn
 
-    def _encode(self, images: Tensor) -> EncodeOutput:
+    def _encode(self, images: Tensor, output: str) -> EncodeOutput:
+        if output == "patches":
+            # Skip the pooler head entirely — cheaper when summary isn't needed.
+            hidden = self._model.embeddings(pixel_values=images)
+            hidden = self._model.encoder(inputs_embeds=hidden).last_hidden_state
+            return EncodeOutput(
+                patches=self._model.post_layernorm(hidden),
+                summary=None,
+            )
         out = self._model(pixel_values=images)
         return EncodeOutput(
-            patches=out.last_hidden_state,
+            patches=out.last_hidden_state if output == "both" else None,
             summary=out.pooler_output,
         )
