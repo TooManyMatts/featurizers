@@ -22,3 +22,8 @@ print("patches:", out.patches)         # None
 out = featurizer.encode(preprocessed, output="patches")
 print("patches:", out.patches.shape)   # [2, 729, 1152]
 print("summary:", out.summary)         # None
+
+print("input_size:", featurizer.input_size)           # 384
+print("patch_size:", featurizer.patch_size)           # 14
+print("n_patches_h:", featurizer.patch_grid[0])       # 27
+print("n_patches_w:", featurizer.patch_grid[1])       # 27

@@ -40,6 +40,14 @@ class SiglipFeaturizer(Featurizer):
         return (n, n)
 
     @property
+    def input_size(self) -> int:
+        return self._model.config.image_size
+
+    @property
+    def patch_size(self) -> int:
+        return self._model.config.patch_size
+
+    @property
     def embed_dim(self) -> int:
         return self._model.config.hidden_size
 

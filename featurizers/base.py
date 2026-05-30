@@ -44,6 +44,18 @@ class Featurizer(ABC):
 
     @property
     @abstractmethod
+    def input_size(self) -> int:
+        """Expected input image size in pixels (e.g. 384)."""
+        ...
+
+    @property
+    @abstractmethod
+    def patch_size(self) -> int:
+        """Patch size in pixels (e.g. 14)."""
+        ...
+
+    @property
+    @abstractmethod
     def embed_dim(self) -> int:
         """Dimensionality of each patch token."""
         ...
