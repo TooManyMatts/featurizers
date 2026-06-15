@@ -1,0 +1,4 @@
+add those featurizers:
+dino, facebook/vit-mae-large, facebook/ijepa_vith14_1k, apple/aimv2-large-patch14-336,
+perception encoder
+

@@ -35,13 +35,24 @@ out = featurizer.encode(preprocessed, output="patches")
 
 ## Models
 
-For now a single featurizer:
+Registered featurizers (select by name via `build_featurizer`):
 
-    MODEL_ID = "google/siglip-so400m-patch14-384"
+| name       | checkpoint                                         |
+| ---------- | -------------------------------------------------- |
+| `siglip`   | `google/siglip-so400m-patch14-384`                 |
+| `siglip2`  | `google/siglip2-so400m-patch14-384`                |
+| `clip`     | `openai/clip-vit-large-patch14-336`                |
+| `clip_dfn` | `apple/DFN5B-CLIP-ViT-H-14-378`                    |
+| `dinov2`   | `facebook/dinov2-with-registers-large`             |
+| `dinov3`   | `facebook/dinov3-vitl16-pretrain-lvd1689m`         |
 
-More encoders (DINOv2, CLIP, …) will be added later as new files under
-`featurizers/models/`. Each is registered by name so callers select it via
-config string, not a hard-coded import.
+> **DINOv3 is a gated checkpoint.** Request access at
+> [the model page](https://huggingface.co/facebook/dinov3-vitl16-pretrain-lvd1689m)
+> and authenticate locally (`huggingface-cli login`) before first use.
+
+More encoders are added as new files under `featurizers/models/`. Each is
+registered by name so callers select it via config string, not a hard-coded
+import.
 
 ## Repository layout
 

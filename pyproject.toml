@@ -12,6 +12,7 @@ dependencies = [
     "Pillow>=9.0",
     "sentencepiece",
     "protobuf",
+    "open_clip_torch",
 ]
 
 [project.optional-dependencies]

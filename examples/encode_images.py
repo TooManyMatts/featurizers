@@ -1,29 +1,51 @@
-"""Minimal example: encode a batch of images with SigLIP."""
+"""Minimal example: encode a batch of images with a featurizer.
+
+Usage:
+python examples/encode_images.py
+python examples/encode_images.py --name siglip
+python examples/encode_images.py --name siglip2
+python examples/encode_images.py --name clip
+python examples/encode_images.py --name clip_dfn
+python examples/encode_images.py --name dinov2
+python examples/encode_images.py --name dinov3
+python examples/encode_images.py --name all
+"""
+import argparse
+
 from PIL import Image
 
 from featurizers import build_featurizer
 
+ALL_MODELS = ["siglip", "siglip2", "clip", "clip_dfn", "dinov2", "dinov3"]
+
+parser = argparse.ArgumentParser()
+parser.add_argument("--name", default="siglip", choices=[*ALL_MODELS, "all"])
+args = parser.parse_args()
+
+names = ALL_MODELS if args.name == "all" else [args.name]
 images = [Image.new("RGB", (384, 384)) for _ in range(2)]
 
-featurizer = build_featurizer("siglip", device="cuda")
-preprocessed = featurizer.preprocess(images)
+for name in names:
+    print(f"\n=== {name} ===")
+    featurizer = build_featurizer(name, device="cuda")
+    preprocessed = featurizer.preprocess(images)
 
-# Both patches and summary (default).
-out = featurizer.encode(preprocessed)
-print("patches:", out.patches.shape)   # [2, 729, 1152]
-print("summary:", out.summary.shape)   # [2, 1152]
+    # Both patches and summary (default).
+    out = featurizer.encode(preprocessed)
+    print("patches:", out.patches.shape)
+    print("summary:", out.summary.shape)
 
-# Summary only — skips storing patch tensors.
-out = featurizer.encode(preprocessed, output="summary")
-print("summary:", out.summary.shape)   # [2, 1152]
-print("patches:", out.patches)         # None
+    # Summary only — skips storing patch tensors.
+    out = featurizer.encode(preprocessed, output="summary")
+    print("summary:", out.summary.shape)
+    print("patches:", out.patches)
 
-# Patches only — skips the pooler head entirely.
-out = featurizer.encode(preprocessed, output="patches")
-print("patches:", out.patches.shape)   # [2, 729, 1152]
-print("summary:", out.summary)         # None
+    # Patches only — skips the pooler head entirely.
+    out = featurizer.encode(preprocessed, output="patches")
+    print("patches:", out.patches.shape)
+    print("summary:", out.summary)
 
-print("input_size:", featurizer.input_size)           # 384
-print("patch_size:", featurizer.patch_size)           # 14
-print("n_patches_h:", featurizer.patch_grid[0])       # 27
-print("n_patches_w:", featurizer.patch_grid[1])       # 27
+    print("input_size:", featurizer.input_size)
+    print("patch_size:", featurizer.patch_size)
+    print("n_patches_h:", featurizer.patch_grid[0])
+    print("n_patches_w:", featurizer.patch_grid[1])
