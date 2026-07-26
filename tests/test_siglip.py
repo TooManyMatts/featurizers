@@ -59,3 +59,43 @@ class TestSiglipFeaturizer:
         t1 = featurizer.preprocess(sample_images)
         t2 = featurizer.preprocess(sample_images)
         assert torch.equal(t1, t2)
+
+
+# --- text path ---
+
+def test_siglip_is_text_featurizer():
+    from featurizers import TextFeaturizer
+    from featurizers.registry import _REGISTRY
+    assert issubclass(_REGISTRY["siglip"], TextFeaturizer)
+
+
+@pytest.mark.slow
+class TestSiglipText:
+
+    def test_text_embed_shape(self, featurizer, sample_texts):
+        out = featurizer.encode_text(featurizer.tokenize(sample_texts))
+        assert out.embeds.shape == (len(sample_texts), featurizer.text_dim)
+
+    def test_text_dim_matches_summary(self, featurizer):
+        assert featurizer.text_dim == featurizer.summary_dim
+
+    def test_text_no_gradients(self, featurizer, sample_texts):
+        out = featurizer.encode_text(featurizer.tokenize(sample_texts))
+        assert not out.embeds.requires_grad
+
+    def test_text_model_eval_mode(self, featurizer):
+        assert not featurizer._text_model.training
+
+    def test_tokenize_determinism(self, featurizer, sample_texts):
+        t1 = featurizer.tokenize(sample_texts)
+        t2 = featurizer.tokenize(sample_texts)
+        assert t1.keys() == t2.keys()
+        assert all(torch.equal(t1[k], t2[k]) for k in t1)
+
+    def test_similarity_shape(self, featurizer, sample_images, sample_texts):
+        summary = featurizer.encode(
+            featurizer.preprocess(sample_images), output="summary"
+        ).summary
+        text = featurizer.encode_text(featurizer.tokenize(sample_texts)).embeds
+        logits = featurizer.similarity(summary, text)
+        assert logits.shape == (len(sample_images), len(sample_texts))

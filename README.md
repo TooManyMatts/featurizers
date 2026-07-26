@@ -33,6 +33,30 @@ out = featurizer.encode(preprocessed, output="summary")
 out = featurizer.encode(preprocessed, output="patches")
 ```
 
+### Text (contrastive encoders only)
+
+The contrastive encoders (`siglip`, `siglip2`, `clip`) also expose a frozen
+text tower via the `TextFeaturizer` interface — mirroring the image path as
+`tokenize(strings) → encode_text(tokens)`. Text embeddings live in the joint
+image↔text space and `similarity()` scores image↔text pairs (for CLIP the
+joint space is post-projection, so `text_dim != summary_dim` and
+`similarity()` projects the vision summary internally):
+
+```python
+texts = ["a photo of a cat", "a photo of a dog"]
+
+text_out = featurizer.encode_text(featurizer.tokenize(texts))
+print("text embeds:", text_out.embeds.shape)        # [2, 1152]
+
+summary = featurizer.encode(preprocessed, output="summary").summary
+logits = featurizer.similarity(summary, text_out.embeds)  # [n_images, n_texts]
+probs = logits.sigmoid()   # SigLIP trains a sigmoid head; for CLIP use
+                           # logits.softmax(dim=-1) over texts
+```
+
+Vision-only encoders (DINO) do not implement `TextFeaturizer`; check with
+`isinstance(featurizer, TextFeaturizer)`.
+
 ## Models
 
 Registered featurizers (select by name via `build_featurizer`):
@@ -77,6 +101,9 @@ Defines the contract:
 - `Featurizer` (ABC) — abstract `encode(images) -> EncodeOutput`, plus
   required properties: `model_id`, `patch_grid`, `embed_dim`, `summary_dim`,
   and a `preprocess` for the encoder's own resize/normalize.
+- `TextFeaturizer` (mixin ABC) — optional text tower for contrastive
+  encoders: `tokenize(strings)`, `encode_text(tokens) -> TextEncodeOutput`,
+  and `similarity(image_summary, text_embeds)`. Vision-only encoders skip it.
 
 Contract guarantees: the model loads in `.eval()`, `encode()` runs under
 `torch.no_grad()`, and outputs have `requires_grad=False`.
